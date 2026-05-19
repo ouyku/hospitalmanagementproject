@@ -1,1 +1,1 @@
-# hospitalmanagementproject
+# hospital management project

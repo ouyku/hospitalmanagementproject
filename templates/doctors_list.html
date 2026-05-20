@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Doctors{% endblock %}
+{% block content %}
+
+<h1>Doctors</h1>
+<a href="{{ url_for('doctors_add') }}" class="btn btn-green">+ Add Doctor</a>
+<br><br>
+
+<table>
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>First Name</th>
+      <th>Last Name</th>
+      <th>Specialization</th>
+      <th>Phone</th>
+      <th>Years Exp.</th>
+      <th>Branch</th>
+      <th>Email</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for d in doctors %}
+    <tr>
+      <td>{{ d.doctor_id }}</td>
+      <td>{{ d.first_name }}</td>
+      <td>{{ d.last_name }}</td>
+      <td>{{ d.specialization or '—' }}</td>
+      <td>{{ d.phone or '—' }}</td>
+      <td>{{ d.years_experience }}</td>
+      <td>{{ d.hospital_branch or '—' }}</td>
+      <td>{{ d.email or '—' }}</td>
+      <td>
+        <a href="{{ url_for('doctors_edit', did=d.doctor_id) }}" class="btn btn-blue">Edit</a>
+        <form method="post" action="{{ url_for('doctors_delete', did=d.doctor_id) }}"
+              style="display:inline"
+              onsubmit="return confirm('Delete this doctor?')">
+          <button class="btn btn-red" type="submit">Delete</button>
+        </form>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="9" style="text-align:center; color:#999;">No doctors found.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% endblock %}

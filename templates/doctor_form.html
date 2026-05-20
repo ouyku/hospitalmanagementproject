@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if action == 'edit' else 'Add' }} Doctor{% endblock %}
+{% block content %}
+
+<h1>{{ 'Edit Doctor' if action == 'edit' else 'Add New Doctor' }}</h1>
+
+<div class="form-card">
+  <form method="post">
+
+    {% if action == 'add' %}
+    <div class="form-row">
+      <label>Doctor ID *</label>
+      <input type="text" name="doctor_id" value="{{ form.get('doctor_id', '') }}"
+             placeholder="e.g. D011" required>
+    </div>
+    {% endif %}
+
+    <div class="form-row">
+      <label>First Name *</label>
+      <input type="text" name="first_name" value="{{ form.get('first_name', '') }}" required>
+    </div>
+
+    <div class="form-row">
+      <label>Last Name *</label>
+      <input type="text" name="last_name" value="{{ form.get('last_name', '') }}" required>
+    </div>
+
+    <div class="form-row">
+      <label>Specialization</label>
+      <select name="specialization">
+        <option value="">-- select --</option>
+        {% for s in ['Oncology', 'Dermatology', 'Pediatrics', 'Cardiology', 'Neurology', 'General Practice'] %}
+        <option value="{{ s }}" {{ 'selected' if form.get('specialization') == s }}>{{ s }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-row">
+      <label>Phone</label>
+      <input type="text" name="phone" value="{{ form.get('phone', '') }}">
+    </div>
+
+    <div class="form-row">
+      <label>Email</label>
+      <input type="email" name="email" value="{{ form.get('email', '') }}">
+    </div>
+
+    <div class="form-row">
+      <label>Years of Experience *</label>
+      <input type="number" name="years_experience"
+             value="{{ form.get('years_experience', 0) }}" min="0" max="60" required>
+    </div>
+
+    <div class="form-row">
+      <label>Hospital Branch</label>
+      <select name="hospital_branch">
+        <option value="">-- select --</option>
+        {% for b in ['Central Hospital', 'Eastside Clinic', 'Westside Clinic', 'North Branch'] %}
+        <option value="{{ b }}" {{ 'selected' if form.get('hospital_branch') == b }}>{{ b }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-green">
+        {{ 'Save Changes' if action == 'edit' else 'Add Doctor' }}
+      </button>
+      <a href="{{ url_for('doctors_list') }}" class="btn btn-gray">Cancel</a>
+    </div>
+
+  </form>
+</div>
+
+{% endblock %}

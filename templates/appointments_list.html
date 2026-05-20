@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Appointments{% endblock %}
+{% block content %}
+
+<h1>Appointments</h1>
+<a href="{{ url_for('appointments_add') }}" class="btn btn-green">+ Add Appointment</a>
+<br><br>
+
+<table>
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>Patient</th>
+      <th>Doctor</th>
+      <th>Date</th>
+      <th>Time</th>
+      <th>Reason</th>
+      <th>Status</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for a in appointments %}
+    <tr>
+      <td>{{ a.appointment_id }}</td>
+      <td>{{ a.patient_first }} {{ a.patient_last }}</td>
+      <td>Dr. {{ a.doctor_first }} {{ a.doctor_last }}</td>
+      <td>{{ a.appointment_date or '—' }}</td>
+      <td>{{ a.appointment_time or '—' }}</td>
+      <td>{{ a.reason or '—' }}</td>
+      <td>{{ a.status or '—' }}</td>
+      <td>
+        <a href="{{ url_for('appointments_edit', aid=a.appointment_id) }}" class="btn btn-blue">Edit</a>
+        <form method="post" action="{{ url_for('appointments_delete', aid=a.appointment_id) }}"
+              style="display:inline"
+              onsubmit="return confirm('Delete this appointment?')">
+          <button class="btn btn-red" type="submit">Delete</button>
+        </form>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="8" style="text-align:center; color:#999;">No appointments found.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% endblock %}

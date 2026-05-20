@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Treatments{% endblock %}
+{% block content %}
+
+<h1>Treatments</h1>
+<a href="{{ url_for('treatments_add') }}" class="btn btn-green">+ Add Treatment</a>
+<br><br>
+
+<table>
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>Appointment</th>
+      <th>Patient</th>
+      <th>Doctor</th>
+      <th>Type</th>
+      <th>Description</th>
+      <th>Cost ($)</th>
+      <th>Date</th>
+      <th>Duration (min)</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for t in treatments %}
+    <tr>
+      <td>{{ t.treatment_id }}</td>
+      <td>{{ t.appointment_id }}</td>
+      <td>{{ t.patient_first }} {{ t.patient_last }}</td>
+      <td>Dr. {{ t.doctor_first }} {{ t.doctor_last }}</td>
+      <td>{{ t.treatment_type }}</td>
+      <td>{{ t.description or '—' }}</td>
+      <td>{{ "%.2f"|format(t.cost or 0) }}</td>
+      <td>{{ t.treatment_date or '—' }}</td>
+      <td>{{ t.duration_minutes or 60 }}</td>
+      <td>
+        <a href="{{ url_for('treatments_edit', tid=t.treatment_id) }}" class="btn btn-blue">Edit</a>
+        <form method="post" action="{{ url_for('treatments_delete', tid=t.treatment_id) }}"
+              style="display:inline"
+              onsubmit="return confirm('Delete this treatment?')">
+          <button class="btn btn-red" type="submit">Delete</button>
+        </form>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="10" style="text-align:center; color:#999;">No treatments found.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% endblock %}

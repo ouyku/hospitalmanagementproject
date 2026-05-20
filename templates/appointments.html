@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Appointments · CareCore{% endblock %}
+{% block page_title %}Appointments{% endblock %}
+{% block content %}
+
+<div class="search-bar">
+  <form method="get" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+    <input name="q" value="{{ search }}" placeholder="Search patient name or appt ID…" style="max-width:260px;">
+    <select name="status" style="max-width:160px;">
+      <option value="">All Statuses</option>
+      {% for s in ['Scheduled','Completed','Cancelled','No-show'] %}
+      <option value="{{ s }}" {{ 'selected' if status_filter==s }}>{{ s }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-ghost btn-sm" type="submit">🔍 Filter</button>
+    {% if search or status_filter %}<a href="{{ url_for('appointments_list') }}" class="btn btn-ghost btn-sm">✕ Clear</a>{% endif %}
+  </form>
+  <a href="{{ url_for('appointments_new') }}" class="btn btn-primary" style="margin-left:auto;">＋ New Appointment</a>
+</div>
+
+<div class="card" style="padding:0;">
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>ID</th><th>Patient</th><th>Doctor</th><th>Specialty</th>
+        <th>Date</th><th>Time</th><th>Reason</th><th>Status</th><th>Actions</th>
+      </tr></thead>
+      <tbody>
+      {% set status_badge = {'Scheduled':'badge-blue','Completed':'badge-green','Cancelled':'badge-gray','No-show':'badge-red'} %}
+      {% for a in appointments %}
+      <tr>
+        <td><span class="badge badge-gray">{{ a.appointment_id }}</span></td>
+        <td style="font-weight:600">{{ a.p_first }} {{ a.p_last }}</td>
+        <td>Dr. {{ a.d_first }} {{ a.d_last }}</td>
+        <td><span class="badge badge-blue" style="font-size:.68rem">{{ a.specialization }}</span></td>
+        <td>{{ a.appointment_date or '—' }}</td>
+        <td style="color:var(--muted); font-size:.82rem">{{ a.appointment_time or '—' }}</td>
+        <td style="font-size:.82rem">{{ a.reason_for_visit or '—' }}</td>
+        <td><span class="badge {{ status_badge.get(a.status, 'badge-gray') }}">{{ a.status }}</span></td>
+        <td>
+          <div style="display:flex;gap:6px;">
+            <a href="{{ url_for('appointments_edit', aid=a.appointment_id) }}" class="btn btn-ghost btn-sm">✏️</a>
+            <form method="post" action="{{ url_for('appointments_delete', aid=a.appointment_id) }}"
+                  onsubmit="return confirm('Delete appointment {{ a.appointment_id }}?')">
+              <button class="btn btn-danger btn-sm" type="submit">🗑</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="9">
+        <div class="empty"><div class="empty-icon">📅</div>No appointments found.</div>
+      </td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

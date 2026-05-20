@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Analytics · CareCore{% endblock %}
+{% block page_title %}Analytics{% endblock %}
+{% block content %}
+
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
+
+  <!-- Q1 Revenue by Specialization -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h3>Revenue by Specialization</h3>
+        <p>Total treatment revenue grouped by specialty</p>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Specialization</th><th>Revenue</th><th>Appointments</th></tr></thead>
+        <tbody>
+        {% for r in q1 %}
+        <tr>
+          <td><span class="badge badge-blue">{{ r.specialization }}</span></td>
+          <td style="font-weight:700; color:var(--accent2)">${{ "%.2f"|format(r.total_revenue or 0) }}</td>
+          <td>{{ r.total_appointments }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3" class="empty">No data</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Q4 High Workload Doctors -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h3>High Workload Doctors</h3>
+        <p>Doctors exceeding the average appointment load</p>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Doctor</th><th>Specialty</th><th>Appointments</th></tr></thead>
+        <tbody>
+        {% for d in q4 %}
+        <tr>
+          <td style="font-weight:600">Dr. {{ d.first_name }} {{ d.last_name }}</td>
+          <td><span class="badge badge-yellow">{{ d.specialization }}</span></td>
+          <td style="color:var(--danger); font-weight:700">{{ d.appt_count }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3" class="empty">No data</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Q5 Appointment Status Breakdown -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h3>Appointment Status Breakdown</h3>
+        <p>Count of appointments by status</p>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Status</th><th>Count</th></tr></thead>
+        <tbody>
+        {% set status_badge = {'Scheduled':'badge-blue','Completed':'badge-green','Cancelled':'badge-gray','No-show':'badge-red'} %}
+        {% for s in q5 %}
+        <tr>
+          <td><span class="badge {{ status_badge.get(s.status,'badge-gray') }}">{{ s.status }}</span></td>
+          <td style="font-weight:700">{{ s.cnt }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Q3 Premium Treatments (above avg cost) -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h3>Premium Treatments</h3>
+        <p>Treatments costing above the hospital average</p>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Type</th><th>Description</th><th>Cost</th></tr></thead>
+        <tbody>
+        {% for t in q3 %}
+        <tr>
+          <td><span class="badge badge-red">{{ t.treatment_type }}</span></td>
+          <td style="font-size:.82rem; color:var(--muted)">{{ t.description }}</td>
+          <td style="font-weight:700; color:var(--danger)">${{ "%.2f"|format(t.cost or 0) }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3" class="empty">No data</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Q2 Top Patient Spending -->
+  <div class="card" style="grid-column:1/-1;">
+    <div class="card-header">
+      <div>
+        <h3>Patient Lifetime Spending (Top 20)</h3>
+        <p>Cumulative treatment cost per patient</p>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Patient ID</th><th>Name</th><th>Lifetime Spending</th></tr></thead>
+        <tbody>
+        {% for p in q2 %}
+        <tr>
+          <td><span class="badge badge-gray">{{ p.patient_id }}</span></td>
+          <td>{{ p.first_name }} {{ p.last_name }}</td>
+          <td style="font-weight:700; color:var(--warn)">${{ "%.2f"|format(p.lifetime_spending or 0) }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3" class="empty">No data</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if action == 'edit' else 'Add' }} Treatment{% endblock %}
+{% block content %}
+
+<h1>{{ 'Edit Treatment' if action == 'edit' else 'Add New Treatment' }}</h1>
+
+<div class="form-card">
+  <form method="post">
+
+    {% if action == 'add' %}
+    <div class="form-row">
+      <label>Treatment ID *</label>
+      <input type="text" name="treatment_id" value="{{ form.get('treatment_id', '') }}"
+             placeholder="e.g. T201" required>
+    </div>
+    {% endif %}
+
+    <div class="form-row">
+      <label>Appointment *</label>
+      <select name="appointment_id" required>
+        <option value="">-- select appointment --</option>
+        {% for a in appointments %}
+        <option value="{{ a.appointment_id }}"
+          {{ 'selected' if form.get('appointment_id') == a.appointment_id }}>
+          {{ a.appointment_id }} | {{ a.appointment_date }} | {{ a.first_name }} {{ a.last_name }} – {{ a.reason }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-row">
+      <label>Treatment Type *</label>
+      <select name="treatment_type" required>
+        <option value="">-- select --</option>
+        {% for t in ['Chemotherapy', 'MRI', 'X-Ray', 'ECG', 'Physiotherapy', 'Blood Test', 'CT Scan', 'Ultrasound'] %}
+        <option value="{{ t }}" {{ 'selected' if form.get('treatment_type') == t }}>{{ t }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-row">
+      <label>Description</label>
+      <input type="text" name="description" value="{{ form.get('description', '') }}"
+             placeholder="e.g. Standard procedure">
+    </div>
+
+    <div class="form-row">
+      <label>Cost ($) *</label>
+      <input type="number" step="0.01" min="0" name="cost"
+             value="{{ form.get('cost', '') }}" required placeholder="0.00">
+    </div>
+
+    <div class="form-row">
+      <label>Treatment Date</label>
+      <input type="date" name="treatment_date"
+             value="{{ form.get('treatment_date', '') }}">
+    </div>
+
+    <div class="form-row">
+      <label>Duration (minutes)</label>
+      <input type="number" name="duration_minutes" min="1" max="480"
+             value="{{ form.get('duration_minutes', 60) }}">
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-green">
+        {{ 'Save Changes' if action == 'edit' else 'Add Treatment' }}
+      </button>
+      <a href="{{ url_for('treatments_list') }}" class="btn btn-gray">Cancel</a>
+    </div>
+
+  </form>
+</div>
+
+{% endblock %}

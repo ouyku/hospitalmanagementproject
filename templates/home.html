@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Home – Hospital Management{% endblock %}
+{% block content %}
+
+<h1>Hospital Management System</h1>
+
+<!-- Summary counts for each main table -->
+<div class="stats">
+  <div class="stat-box">
+    <div class="num">{{ patients_count }}</div>
+    <div class="lbl">Patients</div>
+  </div>
+  <div class="stat-box">
+    <div class="num">{{ doctors_count }}</div>
+    <div class="lbl">Doctors</div>
+  </div>
+  <div class="stat-box">
+    <div class="num">{{ appointments_count }}</div>
+    <div class="lbl">Appointments</div>
+  </div>
+  <div class="stat-box">
+    <div class="num">{{ treatments_count }}</div>
+    <div class="lbl">Treatments</div>
+  </div>
+</div>
+
+<p>Use the navigation bar above to manage patients, doctors, appointments, and treatments.</p>
+
+{% endblock %}

@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if action == 'edit' else 'Add' }} Appointment{% endblock %}
+{% block content %}
+
+<h1>{{ 'Edit Appointment' if action == 'edit' else 'Add New Appointment' }}</h1>
+
+<div class="form-card">
+  <form method="post">
+
+    {% if action == 'add' %}
+    <div class="form-row">
+      <label>Appointment ID *</label>
+      <input type="text" name="appointment_id" value="{{ form.get('appointment_id', '') }}"
+             placeholder="e.g. A201" required>
+    </div>
+    {% endif %}
+
+    <div class="form-row">
+      <label>Patient *</label>
+      <select name="patient_id" required>
+        <option value="">-- select patient --</option>
+        {% for p in patients %}
+        <option value="{{ p.patient_id }}"
+          {{ 'selected' if form.get('patient_id') == p.patient_id }}>
+          {{ p.patient_id }} – {{ p.first_name }} {{ p.last_name }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-row">
+      <label>Doctor *</label>
+      <select name="doctor_id" required>
+        <option value="">-- select doctor --</option>
+        {% for d in doctors %}
+        <option value="{{ d.doctor_id }}"
+          {{ 'selected' if form.get('doctor_id') == d.doctor_id }}>
+          {{ d.doctor_id }} – Dr. {{ d.first_name }} {{ d.last_name }} ({{ d.specialization }})
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-row">
+      <label>Date *</label>
+      <input type="date" name="appointment_date"
+             value="{{ form.get('appointment_date', '') }}" required>
+    </div>
+
+    <div class="form-row">
+      <label>Time</label>
+      <input type="time" name="appointment_time"
+             value="{{ form.get('appointment_time', '') }}">
+    </div>
+
+    <div class="form-row">
+      <label>Reason for Visit</label>
+      <select name="reason">
+        <option value="">-- select --</option>
+        {% for r in ['Consultation', 'Checkup', 'Follow-up', 'Emergency', 'Therapy'] %}
+        <option value="{{ r }}" {{ 'selected' if form.get('reason') == r }}>{{ r }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-row">
+      <label>Status</label>
+      <select name="status">
+        {% for s in ['Scheduled', 'Completed', 'Cancelled', 'No-show'] %}
+        <option value="{{ s }}" {{ 'selected' if form.get('status') == s }}>{{ s }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-green">
+        {{ 'Save Changes' if action == 'edit' else 'Add Appointment' }}
+      </button>
+      <a href="{{ url_for('appointments_list') }}" class="btn btn-gray">Cancel</a>
+    </div>
+
+  </form>
+</div>
+
+{% endblock %}

@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}Dashboard Reports{% endblock %}
+{% block content %}
+
+<h1>Executive Dashboard</h1>
+<p style="color: #666; margin-bottom: 30px;">Advanced medical insights and hospital statistics based on complex queries.</p>
+
+<div class="stats" style="margin-bottom: 20px;">
+  <!-- Query 1: Total Revenue by Doctor Specialization -->
+  <div class="form-card" style="flex: 1; max-width: 100%;">
+    <h2 style="color: #2c3e50; border-bottom: 2px solid #ddd; padding-bottom: 10px;">1. Revenue by Specialization</h2>
+    <p style="font-size: 13px; color: #666; margin-bottom: 15px;">Aggregation of total revenue generated and distinct appointments handled per department.</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Specialization</th>
+          <th>Total Revenue ($)</th>
+          <th>Total Appointments</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in q1 %}
+        <tr>
+          <td>{{ row.specialization }}</td>
+          <td>{{ "%.2f"|format(row.total_revenue or 0) }}</td>
+          <td>{{ row.total_appointments }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3" style="text-align:center; color:#999;">No data available.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="stats" style="margin-bottom: 20px;">
+  <!-- Query 2: Patient Lifetime Spending -->
+  <div class="form-card" style="flex: 1; max-width: 100%;">
+    <h2 style="color: #2c3e50; border-bottom: 2px solid #ddd; padding-bottom: 10px;">2. Top Patient Lifetime Spending</h2>
+    <p style="font-size: 13px; color: #666; margin-bottom: 15px;">Total revenue spent on treatments grouped by patient (Top 10).</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Patient ID</th>
+          <th>Patient Name</th>
+          <th>Lifetime Spending ($)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in q2 %}
+        <tr>
+          <td>{{ row.patient_id }}</td>
+          <td>{{ row.first_name }} {{ row.last_name }}</td>
+          <td>{{ "%.2f"|format(row.lifetime_spending or 0) }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3" style="text-align:center; color:#999;">No data available.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="stats" style="margin-bottom: 20px;">
+  <!-- Query 3: Most Frequent Treatments -->
+  <div class="form-card" style="flex: 1; max-width: 100%;">
+    <h2 style="color: #2c3e50; border-bottom: 2px solid #ddd; padding-bottom: 10px;">3. Most Frequent Treatments</h2>
+    <p style="font-size: 13px; color: #666; margin-bottom: 15px;">Most popular treatments, usage rates, and total revenue generated (Top 10).</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Treatment Type</th>
+          <th>Description</th>
+          <th>Usage Count</th>
+          <th>Total Generated ($)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in q3 %}
+        <tr>
+          <td>{{ row.treatment_type }}</td>
+          <td>{{ row.description }}</td>
+          <td>{{ row.usage_count }}</td>
+          <td>{{ "%.2f"|format(row.total_generated or 0) }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" style="text-align:center; color:#999;">No data available.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="stats" style="margin-bottom: 20px;">
+  <!-- Query 4: Doctor Appointment Load vs Average -->
+  <div class="form-card" style="flex: 1; max-width: 100%;">
+    <h2 style="color: #2c3e50; border-bottom: 2px solid #ddd; padding-bottom: 10px;">4. Overworked Doctors (Above Average Load)</h2>
+    <p style="font-size: 13px; color: #666; margin-bottom: 15px;">Doctors who have more appointments than the hospital average.</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Doctor ID</th>
+          <th>Doctor Name</th>
+          <th>Appointment Load</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in q4 %}
+        <tr>
+          <td>{{ row.doctor_id }}</td>
+          <td>Dr. {{ row.first_name }} {{ row.last_name }}</td>
+          <td style="color: #d35400; font-weight: bold;">{{ row.appointment_load }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3" style="text-align:center; color:#999;">No doctors are currently exceeding the average load.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="stats" style="margin-bottom: 20px;">
+  <!-- Query 5: Premium Treatments -->
+  <div class="form-card" style="flex: 1; max-width: 100%;">
+    <h2 style="color: #2c3e50; border-bottom: 2px solid #ddd; padding-bottom: 10px;">5. Premium Treatments Catalog</h2>
+    <p style="font-size: 13px; color: #666; margin-bottom: 15px;">Treatments in the catalog that cost more than the average treatment cost.</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Treatment Type</th>
+          <th>Description</th>
+          <th>Cost ($)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in q5 %}
+        <tr>
+          <td>{{ row.treatment_type }}</td>
+          <td>{{ row.description }}</td>
+          <td style="color: #c0392b; font-weight: bold;">{{ "%.2f"|format(row.cost or 0) }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3" style="text-align:center; color:#999;">No premium treatments found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

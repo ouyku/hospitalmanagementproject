@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Treatments · CareCore{% endblock %}
+{% block page_title %}Treatments{% endblock %}
+{% block content %}
+
+<div class="search-bar">
+  <form method="get" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+    <input name="q" value="{{ search }}" placeholder="Search patient name or treatment ID…" style="max-width:260px;">
+    <select name="type" style="max-width:180px;">
+      <option value="">All Types</option>
+      {% for t in types %}
+      <option value="{{ t.treatment_type }}" {{ 'selected' if type_filter==t.treatment_type }}>{{ t.treatment_type }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-ghost btn-sm" type="submit">🔍 Filter</button>
+    {% if search or type_filter %}<a href="{{ url_for('treatments_list') }}" class="btn btn-ghost btn-sm">✕ Clear</a>{% endif %}
+  </form>
+  <a href="{{ url_for('treatments_new') }}" class="btn btn-primary" style="margin-left:auto;">＋ Record Treatment</a>
+</div>
+
+<div class="card" style="padding:0;">
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>ID</th><th>Patient</th><th>Doctor</th><th>Type</th>
+        <th>Description</th><th>Cost</th><th>Date</th><th>Duration</th><th>Actions</th>
+      </tr></thead>
+      <tbody>
+      {% for t in treatments %}
+      <tr>
+        <td><span class="badge badge-gray">{{ t.treatment_id }}</span></td>
+        <td style="font-weight:600">{{ t.p_first }} {{ t.p_last }}</td>
+        <td style="font-size:.82rem">Dr. {{ t.d_first }} {{ t.d_last }}</td>
+        <td>
+          {% set tcolor = {'Chemotherapy':'badge-red','MRI':'badge-blue','X-Ray':'badge-yellow','ECG':'badge-green','Physiotherapy':'badge-gray'} %}
+          <span class="badge {{ tcolor.get(t.treatment_type, 'badge-gray') }}">{{ t.treatment_type }}</span>
+        </td>
+        <td style="font-size:.8rem; color:var(--muted)">{{ t.description or '—' }}</td>
+        <td style="font-weight:700; color:var(--accent2)">${{ "%.2f"|format(t.cost or 0) }}</td>
+        <td style="font-size:.82rem">{{ t.treatment_date or '—' }}</td>
+        <td style="font-size:.8rem; color:var(--muted)">{{ t.duration_minutes or 60 }} min</td>
+        <td>
+          <div style="display:flex;gap:6px;">
+            <a href="{{ url_for('treatments_edit', tid=t.treatment_id) }}" class="btn btn-ghost btn-sm">✏️</a>
+            <form method="post" action="{{ url_for('treatments_delete', tid=t.treatment_id) }}"
+                  onsubmit="return confirm('Delete treatment {{ t.treatment_id }}?')">
+              <button class="btn btn-danger btn-sm" type="submit">🗑</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="9">
+        <div class="empty"><div class="empty-icon">💊</div>No treatments found.</div>
+      </td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

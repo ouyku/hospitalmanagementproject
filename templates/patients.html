@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Patients · CareCore{% endblock %}
+{% block page_title %}Patients{% endblock %}
+{% block content %}
+
+<div class="search-bar">
+  <form method="get" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+    <input name="q" value="{{ search }}" placeholder="Search by name or ID…" style="max-width:280px;">
+    <button class="btn btn-ghost btn-sm" type="submit">🔍 Search</button>
+    {% if search %}<a href="{{ url_for('patients_list') }}" class="btn btn-ghost btn-sm">✕ Clear</a>{% endif %}
+  </form>
+  <a href="{{ url_for('patients_new') }}" class="btn btn-primary" style="margin-left:auto;">＋ Register Patient</a>
+</div>
+
+<div class="card" style="padding:0;">
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>ID</th><th>Name</th><th>Gender</th><th>DOB</th>
+        <th>Contact</th><th>Email</th><th>Insurance</th><th>Registered</th><th>Actions</th>
+      </tr></thead>
+      <tbody>
+      {% for p in patients %}
+      <tr>
+        <td><span class="badge badge-gray">{{ p.patient_id }}</span></td>
+        <td style="font-weight:600">{{ p.first_name }} {{ p.last_name }}</td>
+        <td>{{ p.gender or '—' }}</td>
+        <td>{{ p.date_of_birth or '—' }}</td>
+        <td>{{ p.contact_number or '—' }}</td>
+        <td style="color:var(--muted); font-size:.8rem">{{ p.email or '—' }}</td>
+        <td>{% if p.insurance_number %}<span class="badge badge-green">{{ p.insurance_number }}</span>{% else %}—{% endif %}</td>
+        <td style="font-size:.8rem; color:var(--muted)">{{ p.registration_date or '—' }}</td>
+        <td>
+          <div style="display:flex;gap:6px;">
+            <a href="{{ url_for('patients_edit', pid=p.patient_id) }}" class="btn btn-ghost btn-sm">✏️ Edit</a>
+            <form method="post" action="{{ url_for('patients_delete', pid=p.patient_id) }}"
+                  onsubmit="return confirm('Delete patient {{ p.first_name }} {{ p.last_name }}? This will also remove their appointments and treatments.')">
+              <button class="btn btn-danger btn-sm" type="submit">🗑</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="9">
+        <div class="empty"><div class="empty-icon">👤</div>No patients found.</div>
+      </td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

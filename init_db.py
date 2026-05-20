@@ -9,261 +9,190 @@ Override with: DB_USER=yourname python3 init_db.py
 import os
 import csv
 import psycopg2
-from psycopg2.extensions import ISOLATION_LEVEL_AUTOCOMMIT
 
-# --- Connection settings (no hardcoded username) ---
-DB_USER = os.environ.get("DB_USER", os.getlogin())
 DB_CONFIG = {
-    'dbname':   'hospital_db',
-    'user':     DB_USER,
+    'dbname': 'hospital_db',
+    'user': 'andacbilgili',
     'password': '',
-    'host':     'localhost',
-    'port':     '5432'
+    'host': 'localhost',
+    'port': '5432'
 }
 
-def read_csv(filename):
-    """Read a CSV from the Data/ folder and return rows as dicts."""
-    path = os.path.join('Data', filename)
-    if not os.path.exists(path):
-        print(f"  Warning: {path} not found, skipping.")
-        return []
-    with open(path, mode='r', encoding='utf-8') as f:
-        return list(csv.DictReader(f))
-
-
 def setup_db():
-    # First make sure hospital_db exists
-    try:
-        admin_conn = psycopg2.connect(
-            dbname='postgres', user=DB_USER, password='', host='localhost', port='5432'
-        )
-        admin_conn.set_isolation_level(ISOLATION_LEVEL_AUTOCOMMIT)
-        cur = admin_conn.cursor()
-        cur.execute("SELECT 1 FROM pg_database WHERE datname = 'hospital_db'")
-        if not cur.fetchone():
-            cur.execute("CREATE DATABASE hospital_db")
-            print("Created database 'hospital_db'.")
-        admin_conn.close()
-    except Exception as e:
-        print(f"Could not create database: {e}")
-        return
-
     try:
         conn = psycopg2.connect(**DB_CONFIG)
         cursor = conn.cursor()
-
-        print("Dropping old tables if they exist...")
+        
+        # Create Tables exactly matching app.py schema
         cursor.execute("""
-            DROP TABLE IF EXISTS treatments, appointments, patients, doctors,
-                                 insurance_policies, treatment_catalog CASCADE;
-        """)
-        conn.commit()
+        CREATE TABLE IF NOT EXISTS Insurance_Policies (
+            insurance_number VARCHAR PRIMARY KEY,
+            insurance_provider VARCHAR
+        );
 
-        print("Creating tables...")
+        CREATE TABLE IF NOT EXISTS Patients (
+            patient_id VARCHAR PRIMARY KEY,
+            first_name VARCHAR,
+            last_name VARCHAR,
+            gender VARCHAR,
+            date_of_birth DATE,
+            phone VARCHAR,
+            email VARCHAR,
+            address TEXT,
+            insurance_number VARCHAR REFERENCES Insurance_Policies(insurance_number)
+        );
 
-        # Extra table: Insurance_Policies
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS insurance_policies (
-                insurance_number  VARCHAR PRIMARY KEY,
-                insurance_provider VARCHAR
-            );
-        """)
+        CREATE TABLE IF NOT EXISTS Doctors (
+            doctor_id VARCHAR PRIMARY KEY,
+            first_name VARCHAR,
+            last_name VARCHAR,
+            specialization VARCHAR,
+            phone VARCHAR,
+            email VARCHAR,
+            years_experience INTEGER,
+            hospital_branch VARCHAR
+        );
 
-        # Main Table 1: Patients
-        # Non-key columns: first_name, last_name, gender, date_of_birth,
-        #                  phone, email, address, insurance_number(FK)
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS patients (
-                patient_id       VARCHAR PRIMARY KEY,
-                first_name       VARCHAR NOT NULL,
-                last_name        VARCHAR NOT NULL,
-                gender           VARCHAR,
-                date_of_birth    DATE,
-                phone            VARCHAR,
-                email            VARCHAR,
-                address          TEXT,
-                insurance_number VARCHAR REFERENCES insurance_policies(insurance_number)
-            );
-        """)
+        CREATE TABLE IF NOT EXISTS Appointments (
+            appointment_id VARCHAR PRIMARY KEY,
+            patient_id VARCHAR REFERENCES Patients(patient_id),
+            doctor_id VARCHAR REFERENCES Doctors(doctor_id),
+            appointment_date DATE,
+            appointment_time TIME,
+            reason TEXT,
+            status VARCHAR
+        );
 
-        # Main Table 2: Doctors
-        # Non-key columns: first_name, last_name, specialization,
-        #                  phone, email, years_experience, hospital_branch
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS doctors (
-                doctor_id        VARCHAR PRIMARY KEY,
-                first_name       VARCHAR NOT NULL,
-                last_name        VARCHAR NOT NULL,
-                specialization   VARCHAR,
-                phone            VARCHAR,
-                email            VARCHAR,
-                years_experience INTEGER,
-                hospital_branch  VARCHAR
-            );
-        """)
+        CREATE TABLE IF NOT EXISTS Treatment_Catalog (
+            treatment_type VARCHAR PRIMARY KEY,
+            description TEXT,
+            cost DECIMAL
+        );
 
-        # Main Table 3: Appointments
-        # Non-key columns: appointment_date, appointment_time, reason, status
-        # + FK columns: patient_id, doctor_id
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS appointments (
-                appointment_id   VARCHAR PRIMARY KEY,
-                patient_id       VARCHAR NOT NULL REFERENCES patients(patient_id),
-                doctor_id        VARCHAR NOT NULL REFERENCES doctors(doctor_id),
-                appointment_date DATE,
-                appointment_time TIME,
-                reason           VARCHAR,
-                status           VARCHAR
-            );
+        CREATE TABLE IF NOT EXISTS Treatments (
+            treatment_id VARCHAR PRIMARY KEY,
+            appointment_id VARCHAR REFERENCES Appointments(appointment_id),
+            treatment_type VARCHAR REFERENCES Treatment_Catalog(treatment_type),
+            description TEXT,
+            cost DECIMAL,
+            treatment_date DATE,
+            duration_minutes INTEGER
+        );
         """)
 
-        # Extra table: Treatment_Catalog (used for cost/description lookup)
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS treatment_catalog (
-                treatment_type VARCHAR PRIMARY KEY,
-                description    TEXT,
-                cost           DECIMAL(10,2)
-            );
-        """)
+        # Function to safely read CSVs (using 'Data' directory)
+        def read_csv(filename):
+            path = os.path.join('Data', filename)
+            if not os.path.exists(path):
+                print(f"Warning: {path} not found.")
+                return []
+            with open(path, mode='r', encoding='utf-8') as f:
+                return list(csv.DictReader(f))
 
-        # Main Table 4: Treatments
-        # Non-key columns: treatment_type, description, cost, treatment_date,
-        #                  duration_minutes + appointment_id(FK)
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS treatments (
-                treatment_id     VARCHAR PRIMARY KEY,
-                appointment_id   VARCHAR NOT NULL REFERENCES appointments(appointment_id),
-                treatment_type   VARCHAR,
-                description      VARCHAR,
-                cost             DECIMAL(10,2),
-                treatment_date   DATE,
-                duration_minutes INTEGER DEFAULT 60
-            );
-        """)
+        # Read Data
+        patients = read_csv('patients.csv')
+        doctors = read_csv('doctors.csv')
+        appointments = read_csv('appointments.csv')
+        treatments = read_csv('treatments.csv')
+        billing = read_csv('billing.csv')
 
-        conn.commit()
-        print("Tables created.")
-
-        # --- Load CSV data ---
-        patients_rows     = read_csv('patients.csv')
-        doctors_rows      = read_csv('doctors.csv')
-        appointments_rows = read_csv('appointments.csv')
-        treatments_rows   = read_csv('treatments.csv')
-        billing_rows      = read_csv('billing.csv')
-
-        print("Loading insurance_policies...")
-        for row in patients_rows:
-            ins = row.get('insurance_number', '').strip()
-            if ins:
-                cursor.execute(
-                    "INSERT INTO insurance_policies VALUES (%s, %s) ON CONFLICT DO NOTHING",
-                    (ins, row.get('insurance_provider', 'Unknown Provider'))
-                )
-        conn.commit()
-
-        print("Loading doctors...")
-        for row in doctors_rows:
-            cursor.execute("""
-                INSERT INTO doctors
-                    (doctor_id, first_name, last_name, specialization,
-                     phone, email, years_experience, hospital_branch)
+        # Insert Doctors
+        for row in doctors:
+            cursor.execute('''
+                INSERT INTO Doctors 
+                (doctor_id, first_name, last_name, specialization, phone, email, years_experience, hospital_branch)
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
-                ON CONFLICT DO NOTHING
-            """, (
-                row.get('doctor_id'), row.get('first_name'), row.get('last_name'),
-                row.get('specialization'),
-                row.get('phone_number') or row.get('phone'),   # handle both CSV variants
-                row.get('email'),
-                int(row.get('years_experience') or 0),
-                row.get('hospital_branch')
-            ))
-        conn.commit()
+                ON CONFLICT (doctor_id) DO NOTHING
+            ''', (row.get('doctor_id'), row.get('first_name'), row.get('last_name'), row.get('specialization'),
+                  row.get('phone') or row.get('phone_number'), row.get('email'), 
+                  int(row.get('years_experience', 0)) if row.get('years_experience') else None, 
+                  row.get('hospital_branch')))
 
-        print("Loading patients...")
-        for row in patients_rows:
-            ins = row.get('insurance_number', '').strip() or None
-            cursor.execute("""
-                INSERT INTO patients
-                    (patient_id, first_name, last_name, gender, date_of_birth,
-                     phone, email, address, insurance_number)
+        # Handle Insurance Policies dynamically from patients and billing if available
+        for row in patients:
+            ins_num = row.get('insurance_number')
+            if ins_num:
+                cursor.execute('''
+                    INSERT INTO Insurance_Policies (insurance_number, insurance_provider) 
+                    VALUES (%s, %s)
+                    ON CONFLICT (insurance_number) DO NOTHING
+                ''', (ins_num, row.get('insurance_provider', 'Unknown Provider')))
+
+        # Insert Patients
+        for row in patients:
+            ins_num = row.get('insurance_number')
+            if ins_num == '': 
+                ins_num = None
+                
+            cursor.execute('''
+                INSERT INTO Patients 
+                (patient_id, first_name, last_name, gender, date_of_birth, phone, email, address, insurance_number)
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
-                ON CONFLICT DO NOTHING
-            """, (
-                row.get('patient_id'), row.get('first_name'), row.get('last_name'),
-                row.get('gender'),
-                row.get('date_of_birth') or None,
-                row.get('contact_number') or row.get('phone'),  # handle both CSV variants
-                row.get('email'),
-                row.get('address'),
-                ins
-            ))
-        conn.commit()
+                ON CONFLICT (patient_id) DO NOTHING
+            ''', (row.get('patient_id'), row.get('first_name'), row.get('last_name'), row.get('gender'),
+                  row.get('date_of_birth') or None, row.get('phone') or row.get('contact_number'), 
+                  row.get('email'), row.get('address'), ins_num))
 
-        print("Loading appointments...")
-        for row in appointments_rows:
-            cursor.execute("""
-                INSERT INTO appointments
-                    (appointment_id, patient_id, doctor_id, appointment_date,
-                     appointment_time, reason, status)
+        # Insert Appointments
+        for row in appointments:
+            cursor.execute('''
+                INSERT INTO Appointments 
+                (appointment_id, patient_id, doctor_id, appointment_date, appointment_time, reason, status)
                 VALUES (%s, %s, %s, %s, %s, %s, %s)
-                ON CONFLICT DO NOTHING
-            """, (
-                row.get('appointment_id'), row.get('patient_id'), row.get('doctor_id'),
-                row.get('appointment_date') or None,
-                row.get('appointment_time') or None,
-                row.get('reason_for_visit') or row.get('reason'),  # handle both CSV variants
-                row.get('status')
-            ))
-        conn.commit()
+                ON CONFLICT (appointment_id) DO NOTHING
+            ''', (row.get('appointment_id'), row.get('patient_id'), row.get('doctor_id'), 
+                  row.get('appointment_date') or None, row.get('appointment_time') or None, 
+                  row.get('reason') or row.get('reason_for_visit'), row.get('status')))
 
-        # Build treatment_catalog from treatments.csv and billing.csv
-        print("Loading treatment_catalog...")
-        for row in treatments_rows:
-            ttype = row.get('treatment_type', '').strip()
+        # Handle Treatment Catalog dynamically from treatments if missing
+        for row in treatments:
+            ttype = row.get('treatment_type')
             if ttype:
-                cost = float(row.get('cost') or 0)
-                cursor.execute("""
-                    INSERT INTO treatment_catalog (treatment_type, description, cost)
-                    VALUES (%s, %s, %s) ON CONFLICT DO NOTHING
-                """, (ttype, row.get('description', ''), cost))
-        for row in billing_rows:
-            ttype = row.get('treatment_type', '').strip()
+                cost = row.get('cost')
+                cost = float(cost) if cost else 0.0
+                cursor.execute('''
+                    INSERT INTO Treatment_Catalog (treatment_type, description, cost) 
+                    VALUES (%s, %s, %s)
+                    ON CONFLICT (treatment_type) DO NOTHING
+                ''', (ttype, row.get('description', f'Description for {ttype}'), cost))
+                               
+        for row in billing:
+            ttype = row.get('treatment_type')
             if ttype:
-                cost = float(row.get('cost') or 0)
-                cursor.execute("""
-                    INSERT INTO treatment_catalog (treatment_type, description, cost)
-                    VALUES (%s, %s, %s) ON CONFLICT DO NOTHING
-                """, (ttype, row.get('description', ''), cost))
-        conn.commit()
+                cost = row.get('cost')
+                cost = float(cost) if cost else 0.0
+                cursor.execute('''
+                    INSERT INTO Treatment_Catalog (treatment_type, description, cost) 
+                    VALUES (%s, %s, %s)
+                    ON CONFLICT (treatment_type) DO NOTHING
+                ''', (ttype, row.get('description', f'Description for {ttype}'), cost))
 
-        print("Loading treatments...")
-        for row in treatments_rows:
-            cursor.execute("""
-                INSERT INTO treatments
-                    (treatment_id, appointment_id, treatment_type, description,
-                     cost, treatment_date)
-                VALUES (%s, %s, %s, %s, %s, %s)
-                ON CONFLICT DO NOTHING
-            """, (
-                row.get('treatment_id'), row.get('appointment_id'),
-                row.get('treatment_type'), row.get('description'),
-                float(row.get('cost') or 0),
-                row.get('treatment_date') or None
-            ))
-        conn.commit()
+        # Insert Treatments
+        for row in treatments:
+            dur = row.get('duration_minutes')
+            dur = int(dur) if dur else 60
+            
+            cost = row.get('cost')
+            cost = float(cost) if cost else 0.0
+            
+            desc = row.get('description')
+            
+            cursor.execute('''
+                INSERT INTO Treatments 
+                (treatment_id, appointment_id, treatment_type, description, cost, treatment_date, duration_minutes)
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
+                ON CONFLICT (treatment_id) DO NOTHING
+            ''', (row.get('treatment_id'), row.get('appointment_id'), row.get('treatment_type'), 
+                  desc, cost, row.get('treatment_date') or None, dur))
 
-        cursor.close()
+        conn.commit()
         conn.close()
-        print("\nDone! Run the app with: python3 app.py")
-
+        print("Database initialization complete.")
     except psycopg2.OperationalError as e:
         print(f"Could not connect to PostgreSQL: {e}")
-        print("Make sure PostgreSQL is running.")
+        print("Please ensure PostgreSQL is running and the 'hospital_db' database exists.")
     except Exception as e:
-        import traceback
-        traceback.print_exc()
-        print(f"Error: {e}")
-
+        print(f"An error occurred: {e}")
 
 if __name__ == '__main__':
     setup_db()

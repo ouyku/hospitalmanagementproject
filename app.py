@@ -259,19 +259,36 @@ def patients_delete(pid):
     Delete a patient and all their related appointments and treatments.
     We must delete child rows first (treatments → appointments → patient)
     to avoid violating FOREIGN KEY constraints.
+
+    ACID fix: all three DELETE statements share ONE connection and ONE commit.
+    If any step fails, the entire delete rolls back automatically — no partial
+    deletion can leave the database in an inconsistent state.
     """
     # Step 1: Find all appointments that belong to this patient
+    # (we still use db_query here — it's a read, not a write, so it's fine separately)
     appts = db_query("SELECT appointment_id FROM appointments WHERE patient_id = %s", (pid,))
 
-    # Step 2: Delete treatments linked to each of those appointments
-    for a in appts:
-        db_execute("DELETE FROM treatments WHERE appointment_id = %s", (a["appointment_id"],))
+    # Steps 2–4: Delete treatments → appointments → patient in ONE atomic transaction
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
 
-    # Step 3: Delete the appointments themselves
-    db_execute("DELETE FROM appointments WHERE patient_id = %s", (pid,))
+        # Step 2: Delete treatments linked to each appointment
+        for a in appts:
+            cur.execute("DELETE FROM treatments WHERE appointment_id = %s", (a["appointment_id"],))
 
-    # Step 4: Now it is safe to delete the patient
-    db_execute("DELETE FROM patients WHERE patient_id = %s", (pid,))
+        # Step 3: Delete the appointments themselves
+        cur.execute("DELETE FROM appointments WHERE patient_id = %s", (pid,))
+
+        # Step 4: Now it is safe to delete the patient
+        cur.execute("DELETE FROM patients WHERE patient_id = %s", (pid,))
+
+        conn.commit()   # ONE commit — all three steps saved together atomically
+    except Exception:
+        conn.rollback() # if anything failed, undo ALL steps in this transaction
+        raise           # re-raise so Flask can handle the error
+    finally:
+        conn.close()
 
     flash("Patient deleted.", "success")
     return redirect(url_for("patients_list"))
@@ -401,12 +418,33 @@ def doctors_delete(did):
     """
     Delete a doctor. Must delete child records first (same FK cascade rule
     as patients_delete — treatments first, then appointments, then doctor).
+
+    ACID fix: all DELETE statements share ONE connection and ONE commit.
+    If any step fails, the entire delete rolls back automatically.
     """
     appts = db_query("SELECT appointment_id FROM appointments WHERE doctor_id = %s", (did,))
-    for a in appts:
-        db_execute("DELETE FROM treatments WHERE appointment_id = %s", (a["appointment_id"],))
-    db_execute("DELETE FROM appointments WHERE doctor_id = %s", (did,))
-    db_execute("DELETE FROM doctors WHERE doctor_id = %s", (did,))
+
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+
+        # Delete treatments linked to each appointment
+        for a in appts:
+            cur.execute("DELETE FROM treatments WHERE appointment_id = %s", (a["appointment_id"],))
+
+        # Delete the appointments
+        cur.execute("DELETE FROM appointments WHERE doctor_id = %s", (did,))
+
+        # Now safe to delete the doctor
+        cur.execute("DELETE FROM doctors WHERE doctor_id = %s", (did,))
+
+        conn.commit()   # ONE commit — all steps saved together atomically
+    except Exception:
+        conn.rollback() # if anything failed, undo ALL steps in this transaction
+        raise           # re-raise so Flask can handle the error
+    finally:
+        conn.close()
+
     flash("Doctor deleted.", "success")
     return redirect(url_for("doctors_list"))
 
